@@ -261,18 +261,331 @@ box.innerHTML=`<div class="date-number">${d}</div>`;
 
 
 let count=getCount(key);
+<!DOCTYPE html>
+<html>
+<head>
+<title>My Tiffin Calendar</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+*{
+box-sizing:border-box;
+font-family:Roboto,Arial;
+}
+
+body{
+margin:0;
+background:#f8f9fa;
+color:#202124;
+}
+
+.header{
+height:70px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:15px;
+background:white;
+position:sticky;
+top:0;
+z-index:5;
+box-shadow:0 1px 5px #ddd;
+}
+
+.header button{
+border:0;
+background:#f1f3f4;
+border-radius:50%;
+width:40px;
+height:40px;
+font-size:18px;
+}
+
+#month{
+font-size:20px;
+font-weight:600;
+}
+
+
+.calendar{
+
+display:grid;
+grid-template-columns:repeat(7,1fr);
+background:white;
+margin:10px;
+border-radius:15px;
+overflow:hidden;
+
+}
+
+
+.week{
+
+text-align:center;
+padding:10px 0;
+font-size:12px;
+color:#5f6368;
+
+}
+
+
+.day{
+
+height:70px;
+border:1px solid #eee;
+padding:6px;
+}
+
+
+.day:active{
+background:#e8f0fe;
+}
+
+
+.num{
+
+font-size:14px;
+}
+
+
+.today .num{
+
+background:#1a73e8;
+color:white;
+border-radius:50%;
+padding:5px;
+
+}
+
+
+.event{
+
+margin-top:10px;
+background:#d2e3fc;
+color:#174ea6;
+font-size:11px;
+padding:3px;
+border-radius:5px;
+text-align:center;
+
+}
+
+
+.total{
+
+margin:20px 10px;
+background:white;
+padding:18px;
+border-radius:15px;
+text-align:center;
+font-size:20px;
+box-shadow:0 2px 8px #ddd;
+
+}
+
+
+
+/* bottom sheet */
+
+.modal{
+
+display:none;
+position:fixed;
+inset:0;
+background:#0005;
+z-index:10;
+
+}
+
+
+.sheet{
+
+position:absolute;
+bottom:0;
+background:white;
+width:100%;
+border-radius:25px 25px 0 0;
+padding:25px;
+
+}
+
+
+.option{
+
+display:flex;
+justify-content:space-between;
+padding:15px 0;
+font-size:18px;
+
+}
+
+
+.switch{
+
+width:45px;
+height:25px;
+
+}
+
+
+.save{
+
+width:100%;
+padding:14px;
+background:#1a73e8;
+color:white;
+border:0;
+border-radius:20px;
+font-size:16px;
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<div class="header">
+
+<button onclick="changeMonth(-1)">‹</button>
+
+<div id="month"></div>
+
+<button onclick="changeMonth(1)">›</button>
+
+</div>
+
+
+<div class="calendar" id="calendar"></div>
+
+
+<div class="total">
+🍱 Total Tiffin:
+<span id="total">0</span>
+</div>
+
+
+
+<div class="modal" id="modal">
+
+<div class="sheet">
+
+<h2 id="date"></h2>
+
+
+<div class="option">
+Breakfast
+<input type="checkbox" id="breakfast">
+</div>
+
+
+<div class="option">
+Lunch
+<input type="checkbox" id="lunch">
+</div>
+
+
+<div class="option">
+Dinner
+<input type="checkbox" id="dinner">
+</div>
+
+
+<button class="save" onclick="save()">
+Save
+</button>
+
+
+</div>
+
+</div>
+
+
+
+<script>
+
+let data=JSON.parse(localStorage.tiffin||"{}");
+
+let current=new Date();
+
+let selected="";
+
+
+function render(){
+
+calendar.innerHTML="";
+
+let y=current.getFullYear();
+let m=current.getMonth();
+
+
+month.innerHTML=current.toLocaleString(
+'default',
+{
+month:"long",
+year:"numeric"
+});
+
+
+["S","M","T","W","T","F","S"]
+.forEach(x=>{
+
+let d=document.createElement("div");
+d.className="week";
+d.innerHTML=x;
+calendar.appendChild(d);
+
+});
+
+
+let start=new Date(y,m,1).getDay();
+
+let days=new Date(y,m+1,0).getDate();
+
+
+for(let i=0;i<start;i++)
+calendar.appendChild(document.createElement("div"));
+
+
+
+for(let d=1;d<=days;d++){
+
+let key=`${y}-${m+1}-${d}`;
+
+let box=document.createElement("div");
+
+box.className="day";
+
+
+if(
+d==new Date().getDate()
+&&
+m==new Date().getMonth()
+&&
+y==new Date().getFullYear()
+)
+box.classList.add("today");
+
+
+box.innerHTML=
+`<div class="num">${d}</div>`;
+
+
+let count=getCount(key);
 
 if(count)
-box.innerHTML+=`
-<div class="event">
-🍱 ${count} tiffin
-</div>`;
+box.innerHTML+=
+`<div class="event">🍱 ${count}</div>`;
 
 
-box.onclick=()=>openModal(key);
+box.onclick=()=>openBox(key);
 
 
-cal.appendChild(box);
+calendar.appendChild(box);
 
 }
 
@@ -283,27 +596,29 @@ updateTotal();
 
 
 
-function getCount(key){
+function getCount(k){
 
-if(!store[key])return 0;
+if(!data[k])return 0;
 
-return Object.values(store[key]).filter(Boolean).length;
+return Object.values(data[k])
+.filter(Boolean).length;
 
 }
 
 
 
-function openModal(key){
+function openBox(k){
 
-selected=key;
+selected=k;
 
-document.getElementById("dateTitle").innerHTML=key;
+date.innerHTML=k;
 
-let x=store[key]||{};
+let x=data[k]||{};
 
 breakfast.checked=x.breakfast||false;
 lunch.checked=x.lunch||false;
 dinner.checked=x.dinner||false;
+
 
 modal.style.display="block";
 
@@ -313,13 +628,16 @@ modal.style.display="block";
 
 function save(){
 
-store[selected]={
+data[selected]={
+
 breakfast:breakfast.checked,
 lunch:lunch.checked,
 dinner:dinner.checked
+
 };
 
-localStorage.tiffin=JSON.stringify(store);
+
+localStorage.tiffin=JSON.stringify(data);
 
 modal.style.display="none";
 
@@ -341,21 +659,24 @@ render();
 
 function updateTotal(){
 
-let total=0;
+let t=0;
 
-Object.keys(store).forEach(x=>{
+Object.keys(data).forEach(k=>{
 
-let d=new Date(x);
+let d=new Date(k);
 
 if(
-d.getMonth()==current.getMonth() &&
+d.getMonth()==current.getMonth()
+&&
 d.getFullYear()==current.getFullYear()
 )
-total+=getCount(x);
+
+t+=getCount(k);
 
 });
 
-document.getElementById("total").innerHTML=total;
+
+total.innerHTML=t;
 
 }
 
@@ -363,6 +684,7 @@ document.getElementById("total").innerHTML=total;
 render();
 
 </script>
+
 
 </body>
 </html>
