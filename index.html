@@ -1,0 +1,368 @@
+# Tracker-Tiffi
+<!DOCTYPE html>
+<html>
+<head>
+<title>Tiffin Calendar</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+    font-family:Roboto,Arial,sans-serif;
+    background:#f8f9fa;
+    margin:0;
+    padding:20px;
+    color:#202124;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+button{
+    background:white;
+    border:1px solid #dadce0;
+    padding:8px 15px;
+    border-radius:20px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#f1f3f4;
+}
+
+h1{
+    font-size:28px;
+}
+
+
+.calendar{
+    background:white;
+    border-radius:15px;
+    overflow:hidden;
+    box-shadow:0 2px 10px #ddd;
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+}
+
+
+.week{
+    background:#f1f3f4;
+    text-align:center;
+    padding:12px;
+    font-weight:bold;
+}
+
+
+.day{
+    min-height:100px;
+    border:1px solid #eee;
+    padding:8px;
+    cursor:pointer;
+}
+
+
+.day:hover{
+    background:#f8fbff;
+}
+
+
+.date-number{
+    font-size:14px;
+    font-weight:bold;
+}
+
+
+.event{
+    margin-top:8px;
+    background:#d2e3fc;
+    color:#174ea6;
+    padding:4px;
+    border-radius:5px;
+    font-size:13px;
+}
+
+
+.today{
+    border:2px solid #1a73e8;
+}
+
+
+.total{
+    margin-top:25px;
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    text-align:center;
+    font-size:22px;
+    box-shadow:0 2px 10px #ddd;
+}
+
+
+.modal{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:#0005;
+}
+
+
+.box{
+    background:white;
+    width:300px;
+    padding:25px;
+    border-radius:15px;
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+}
+
+
+label{
+    display:block;
+    margin:12px 0;
+}
+
+.save{
+    background:#1a73e8;
+    color:white;
+    width:100%;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+<div class="header">
+
+<button onclick="changeMonth(-1)">◀</button>
+
+<h1 id="month"></h1>
+
+<button onclick="changeMonth(1)">▶</button>
+
+</div>
+
+
+<div class="calendar" id="calendar"></div>
+
+
+<div class="total">
+🍱 Total Tiffin This Month:
+<span id="total">0</span>
+</div>
+
+</div>
+
+
+
+<div class="modal" id="modal">
+
+<div class="box">
+
+<h3 id="dateTitle"></h3>
+
+<label>
+<input type="checkbox" id="breakfast">
+Breakfast
+</label>
+
+<label>
+<input type="checkbox" id="lunch">
+Lunch
+</label>
+
+<label>
+<input type="checkbox" id="dinner">
+Dinner
+</label>
+
+
+<button class="save" onclick="save()">Save</button>
+
+</div>
+
+</div>
+
+
+
+<script>
+
+let store=JSON.parse(localStorage.tiffin||"{}");
+
+let current=new Date();
+
+let selected="";
+
+
+function render(){
+
+let year=current.getFullYear();
+let month=current.getMonth();
+
+document.getElementById("month").innerHTML=
+current.toLocaleString('default',{month:'long',year:'numeric'});
+
+
+let cal=document.getElementById("calendar");
+
+cal.innerHTML="";
+
+
+["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
+.forEach(x=>{
+let d=document.createElement("div");
+d.className="week";
+d.innerHTML=x;
+cal.appendChild(d);
+});
+
+
+let start=new Date(year,month,1).getDay();
+
+let days=new Date(year,month+1,0).getDate();
+
+
+for(let i=0;i<start;i++)
+cal.appendChild(document.createElement("div"));
+
+
+for(let d=1;d<=days;d++){
+
+let key=`${year}-${month+1}-${d}`;
+
+let box=document.createElement("div");
+box.className="day";
+
+
+if(
+d==new Date().getDate() &&
+month==new Date().getMonth() &&
+year==new Date().getFullYear()
+)
+box.classList.add("today");
+
+
+box.innerHTML=`<div class="date-number">${d}</div>`;
+
+
+let count=getCount(key);
+
+if(count)
+box.innerHTML+=`
+<div class="event">
+🍱 ${count} tiffin
+</div>`;
+
+
+box.onclick=()=>openModal(key);
+
+
+cal.appendChild(box);
+
+}
+
+
+updateTotal();
+
+}
+
+
+
+function getCount(key){
+
+if(!store[key])return 0;
+
+return Object.values(store[key]).filter(Boolean).length;
+
+}
+
+
+
+function openModal(key){
+
+selected=key;
+
+document.getElementById("dateTitle").innerHTML=key;
+
+let x=store[key]||{};
+
+breakfast.checked=x.breakfast||false;
+lunch.checked=x.lunch||false;
+dinner.checked=x.dinner||false;
+
+modal.style.display="block";
+
+}
+
+
+
+function save(){
+
+store[selected]={
+breakfast:breakfast.checked,
+lunch:lunch.checked,
+dinner:dinner.checked
+};
+
+localStorage.tiffin=JSON.stringify(store);
+
+modal.style.display="none";
+
+render();
+
+}
+
+
+
+function changeMonth(x){
+
+current.setMonth(current.getMonth()+x);
+
+render();
+
+}
+
+
+
+function updateTotal(){
+
+let total=0;
+
+Object.keys(store).forEach(x=>{
+
+let d=new Date(x);
+
+if(
+d.getMonth()==current.getMonth() &&
+d.getFullYear()==current.getFullYear()
+)
+total+=getCount(x);
+
+});
+
+document.getElementById("total").innerHTML=total;
+
+}
+
+
+render();
+
+</script>
+
+</body>
+</html>
